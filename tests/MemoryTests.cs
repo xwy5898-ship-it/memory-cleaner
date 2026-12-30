@@ -33,22 +33,24 @@ namespace QingYu
             var status = Memory.Read();
             Check(status.Total > 0 && status.Available >= 0 && status.Available <= status.Total,
                   "系统物理内存读数异常");
+            foreach (string file in new[] { "chrome", "codex", "WindowsTerminal", "msedgewebview2", "SunloginClient" })
+            {
+                Check(Memory.IsAppPath(Path.Combine(Path.GetDirectoryName(path), file + ".exe")), file + " 应支持普通整理");
+                Check(!Memory.Defaults.ContainsKey(file), file + " 应由用户主动选择");
+            }
+            Check(Memory.Defaults.ContainsKey("Code"), "原有默认勾选应保留");
+            Check(!Memory.IsAppPath(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+                  && !Memory.IsAppPath(@"C:\Tools\QingYuHost.exe") && !Memory.IsAppPath(@"C:\Tools\MsMpEng.exe"),
+                  "系统、通信和防护进程应保持保护");
 
-            // 测试进程内仅允许自己的可执行文件，始终按子进程 ID 选取目标。
-            string name = Path.GetFileNameWithoutExtension(path);
-            Check(!Memory.Allowed.ContainsKey("chrome"), "Chrome 不应参与进程级整理");
-            Check(!Memory.Scan().Any(g => g.Chrome && g.Targets.Count != 0), "Chrome 应只走标签休眠");
-            Memory.Allowed.Clear();
-            Memory.Allowed.Add(name, name);
+            // 只整理测试启动的子进程，不修改任何日常运行的应用。
             var targets = Memory.Scan().SelectMany(app => app.Targets).ToList();
             Check(!targets.Any(t => t.Id == selfId), "未排除工具自身");
+            Check(targets.Any(t => t.Id == child.Id), "普通应用不在默认名单里时也应可选");
             var target = targets.Single(t => t.Id == child.Id);
             Check(string.Equals(target.Path, path, StringComparison.OrdinalIgnoreCase), "子进程路径不符");
 
-            Memory.Allowed.Clear();
             long? reduction;
-            Check(!Memory.Trim(target, () => true, out reduction), "未跳过名单外程序");
-            Memory.Allowed.Add(name, name);
             string originalPath = target.Path;
             target.Path = Path.Combine(Path.GetDirectoryName(path), "Other.exe");
             Check(!Memory.Trim(target, () => true, out reduction), "未跳过路径不符的进程");

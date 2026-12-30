@@ -98,7 +98,7 @@ namespace QingYu
 
         internal static string Describe(string response)
         {
-            const string unavailable = "Chrome 未连接，已跳过";
+            const string unavailable = "扩展未连接，已跳过标签休眠";
             if (String.IsNullOrEmpty(response)) return unavailable;
             string[] parts = response.Split(' ');
             int slept, skipped;

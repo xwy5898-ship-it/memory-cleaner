@@ -176,7 +176,7 @@ namespace QingYu
             Text("LinkStatus").Text = linked ? (tabsEnabled ? "已连接，点击一键加速即可联动。" : "已连接，联动尚未开启。") :
                 registered ? "等待扩展连接。请加载扩展或点击扩展图标重连。" : "未连接。请先按右侧步骤加载扩展。";
             Find<Button>("ChromeOption").Content = linked ? (tabsEnabled ? "Chrome 休眠已开" : "Chrome 休眠已关") :
-                registered ? "Chrome 未连接" : "设置 Chrome 休眠";
+                registered ? "扩展未连接" : "设置 Chrome 休眠";
             UpdateSelection();
         }
 

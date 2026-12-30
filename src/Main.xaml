@@ -323,7 +323,7 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,14,0">
                         <CheckBox Name="Remember" Foreground="#4F607A" FontSize="13" Margin="0,0,15,0"
-                                  ToolTip="在本机记住取消勾选的应用。下次一键加速仍会跳过它们，关闭此选项会清除记录。">
+                                  ToolTip="记住从默认勾选中排除的应用。手动加入的应用仅本次打开助手时有效。关闭此选项会清除排除记录。">
                             <TextBlock Margin="8,0,0,0" Text="记住排除"/>
                         </CheckBox>
                         <CheckBox Name="Filter" Foreground="#4F607A" FontSize="13">
@@ -388,7 +388,7 @@
                                         <CheckBox x:Name="Pick" IsChecked="{Binding Selected,Mode=TwoWay}" ToolTip="{Binding Name}"/>
                                         <TextBlock x:Name="Lock" Text="&#xE72E;" FontFamily="Segoe MDL2 Assets"
                                                    Foreground="#9CAAC0" Margin="2,0" FontSize="14" VerticalAlignment="Center"
-                                                   Visibility="Collapsed" ToolTip="此应用仅显示占用，不参与整理"/>
+                                                   Visibility="Collapsed" ToolTip="系统保护、其他用户或权限不足，无法整理"/>
                                         <Grid Grid.Column="1" ToolTip="{Binding Path}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="37"/>
@@ -406,8 +406,6 @@
                                                 Content="整理" HorizontalAlignment="Right" ToolTip="仅整理这个应用，不会关闭窗口"/>
                                         <TextBlock Grid.Column="4" Name="Protected" Text="已保护" Style="{StaticResource Secondary}"
                                                    Margin="0,0,8,0" HorizontalAlignment="Right" Visibility="Collapsed"/>
-                                        <Button Name="TabSetup" Grid.Column="4" Content="选项" HorizontalAlignment="Right"
-                                                Width="56" Height="28" FontSize="13" Visibility="Collapsed" ToolTip="Chrome 仅按标签页休眠"/>
                                     </Grid>
                                 </Border>
                                 <DataTemplate.Triggers>
@@ -418,9 +416,8 @@
                                         <Setter TargetName="Protected" Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsChrome}" Value="True">
-                                        <Setter TargetName="Protected" Property="Visibility" Value="Collapsed"/>
-                                        <Setter TargetName="TabSetup" Property="Visibility" Value="Visible"/>
-                                        <Setter TargetName="Lock" Property="ToolTip" Value="不整理整个 Chrome 进程，可选休眠闲置标签页"/>
+                                        <Setter TargetName="Pick" Property="ToolTip" Value="一键加速时整理 Chrome 进程，当前页可能短暂卡顿。标签休眠由独立开关控制。"/>
+                                        <Setter TargetName="Single" Property="ToolTip" Value="只整理 Chrome 进程，不触发标签休眠。切回页面时可能短暂卡顿。"/>
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
@@ -467,7 +464,7 @@
                         <TextBlock Style="{StaticResource Step}" Text="使用中的内容优先保留"/>
                         <TextBlock Style="{StaticResource Body}" Text="遇到下载会暂停。跳过检测到的音视频、会议、编辑内容和无法核实状态的页面。重要网页请固定，在线工作请先保存。"/>
                         <TextBlock Style="{StaticResource Step}" Text="始终保留某个网站"/>
-                        <TextBlock Style="{StaticResource Body}" Text="打开网站，点击工具栏里的内存助手图标，勾选网站保护。助手不会整理整个 Chrome 进程。"/>
+                        <TextBlock Style="{StaticResource Body}" Text="打开网站，点击工具栏里的内存助手图标，勾选网站保护。此设置只影响标签休眠。若要跳过整个浏览器的普通整理，请在内存加速页取消勾选 Chrome。"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

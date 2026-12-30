@@ -86,6 +86,7 @@ namespace QingYu
         private readonly ObservableCollection<Row> rows = new ObservableCollection<Row>();
         private readonly List<Tuple<DateTime, double>> history = new List<Tuple<DateTime, double>>();
         private readonly HashSet<string> excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> manual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly ListBox list;
         private readonly CheckBox all, filter, remember;
         private readonly string excludedFile = Path.Combine(
@@ -127,13 +128,13 @@ namespace QingYu
                 {
                     excluded.UnionWith(File.ReadLines(excludedFile).Where(name =>
                         name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                        Memory.Allowed.ContainsKey(name.Substring(0, name.Length - 4))));
+                        Memory.Defaults.ContainsKey(name.Substring(0, name.Length - 4))));
                     remember.IsChecked = true;
                 }
                 catch (Exception ex)
                 {
                     if (!(ex is IOException || ex is UnauthorizedAccessException)) throw;
-                    excluded.UnionWith(Memory.Allowed.Keys.Select(name => name + ".exe"));
+                    excluded.UnionWith(Memory.Defaults.Keys.Select(name => name + ".exe"));
                     Notice("无法读取排除记录，已取消默认勾选", "请检查本地文件权限。", false);
                 }
             }
@@ -275,7 +276,9 @@ namespace QingYu
             {
                 if (filter.IsChecked == true && group.Targets.Count == 0) continue;
                 var row = rows.FirstOrDefault(r => String.Equals(r.Path, group.Path, StringComparison.OrdinalIgnoreCase));
-                bool selected = group.Targets.Count > 0 && !excluded.Contains(Path.GetFileName(group.Path));
+                string name = Path.GetFileName(group.Path);
+                bool selected = group.Targets.Count > 0 && (Memory.Defaults.ContainsKey(Path.GetFileNameWithoutExtension(name))
+                    ? !excluded.Contains(name) : manual.Contains(name));
                 if (row == null)
                     rows.Insert(i, new Row { Group = group, Selected = selected, Changed = OnChoice });
                 else
@@ -297,8 +300,7 @@ namespace QingYu
             var source = e.OriginalSource as FrameworkElement;
             var row = source == null ? null : source.DataContext as Row;
             if (row == null || busy || !(source is Button)) return;
-            if (row.IsChrome) Find<RadioButton>("ChromeTab").IsChecked = true;
-            else if (row.CanTrim) Run(new List<AppGroup> { row.Group }, false);
+            if (row.CanTrim) Run(new List<AppGroup> { row.Group }, false);
         }
 
         private void OnFilter(object sender, RoutedEventArgs e)
@@ -329,7 +331,12 @@ namespace QingYu
         private void Remember(Row row)
         {
             string name = Path.GetFileName(row.Path);
-            if (row.Selected) excluded.Remove(name);
+            if (!Memory.Defaults.ContainsKey(Path.GetFileNameWithoutExtension(name)))
+            {
+                if (row.Selected) manual.Add(name);
+                else manual.Remove(name);
+            }
+            else if (row.Selected) excluded.Remove(name);
             else excluded.Add(name);
         }
 

@@ -29,8 +29,8 @@ namespace QingYu
 
     internal static class Memory
     {
-        // 只对常用桌面应用开放整理。未列出的程序仍可查看占用。
-        internal static readonly Dictionary<string, string> Allowed =
+        // 仅控制初次勾选，其他普通应用由用户手动选择。
+        internal static readonly Dictionary<string, string> Defaults =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
                 { "msedge", "Microsoft Edge" },
                 { "firefox", "Mozilla Firefox" }, { "brave", "Brave" },
@@ -103,6 +103,8 @@ namespace QingYu
         private static extern bool GetProcessTimes(SafeProcessHandle handle, out long created, out long exit, out long kernel, out long user);
         [DllImport("kernel32.dll")]
         private static extern bool ProcessIdToSessionId(int id, out int session);
+        [DllImport("kernel32.dll")]
+        private static extern bool IsProcessCritical(SafeProcessHandle handle, out bool critical);
         [DllImport("advapi32.dll")]
         private static extern bool OpenProcessToken(SafeProcessHandle handle, int access, out IntPtr token);
         [DllImport("kernel32.dll")]
@@ -128,17 +130,32 @@ namespace QingYu
             return QueryFullProcessImageName(handle, 0, buffer, ref length) ? buffer.ToString() : null;
         }
 
+        internal static bool IsAppPath(string path)
+        {
+            if (String.IsNullOrEmpty(path) || path.StartsWith(WindowsDir, StringComparison.OrdinalIgnoreCase)
+                || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+            switch (Path.GetFileNameWithoutExtension(path).ToLowerInvariant())
+            {
+                case "qingyuhost":
+                case "msmpeng":
+                case "nissrv":
+                case "securityhealthsystray":
+                case "securityhealthservice":
+                    return false;
+                default: return true;
+            }
+        }
+
         private static bool IsCandidate(SafeProcessHandle handle, int id, string path, out long created)
         {
             created = 0;
             int session;
             long exit, kernel, user;
             IntPtr token;
-            if (id == Self || String.IsNullOrEmpty(path) || path.StartsWith(WindowsDir, StringComparison.OrdinalIgnoreCase)
-                || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                || String.Equals(Path.GetFileName(path), "chrome.exe", StringComparison.OrdinalIgnoreCase)
-                || !Allowed.ContainsKey(Path.GetFileNameWithoutExtension(path))
+            bool critical;
+            if (id == Self || !IsAppPath(path)
                 || !ProcessIdToSessionId(id, out session) || session != Session
+                || !IsProcessCritical(handle, out critical) || critical
                 || !GetProcessTimes(handle, out created, out exit, out kernel, out user)
                 || !OpenProcessToken(handle, 8, out token)) return false;
             try
@@ -178,15 +195,18 @@ namespace QingYu
                     if (!groups.TryGetValue(file, out group))
                     {
                         string name;
-                        if (!Allowed.TryGetValue(file, out name) && !Labels.TryGetValue(file, out name)) name = file;
+                        if (!Defaults.TryGetValue(file, out name) && !Labels.TryGetValue(file, out name)) name = file;
                         group = new AppGroup { Name = name, Path = path, Chrome = file.Equals("chrome", StringComparison.OrdinalIgnoreCase) };
                         groups.Add(file, group);
                     }
                     group.Count++;
                     group.Bytes += PrivateOnly ? info.PrivateWorkingSet : info.WorkingSet;
                     long created;
-                    if (IsCandidate(handle, id, path, out created))
-                        group.Targets.Add(new Target { Id = id, Created = created, Path = path });
+                    if (!IsCandidate(handle, id, path, out created)) continue;
+                    // 只展示当前权限确实可以整理的选项。执行时仍会重新核验进程身份。
+                    using (var access = OpenProcess(Query | SetQuota, false, id))
+                        if (!access.IsInvalid)
+                            group.Targets.Add(new Target { Id = id, Created = created, Path = path });
                 }
             }
             return groups.Values.OrderByDescending(g => g.Bytes).ToList();

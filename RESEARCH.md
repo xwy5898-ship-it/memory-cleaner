@@ -8,7 +8,7 @@
 
 [联想浏览器官网](https://browser.lenovo.com.cn/)单独介绍了闲置标签优化。[Google 的说明](https://support.google.com/chrome/answer/12929150?hl=zh-Hans)也确认 Chrome 自身会停用部分闲置标签，重新访问时加载。只观察到网页重新加载，无法判定由哪个工具触发。
 
-本项目将两项操作分开。Windows 程序使用 [EmptyWorkingSet](https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-emptyworkingset) 收缩允许范围内的应用工作集。Chrome 由自有扩展使用 [tabs.discard](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-discard)，只在用户主动请求后检查符合条件的标签。浏览器可能拒绝请求。具体保护规则见[使用说明](README.md)。
+本项目将两项操作分开。普通整理支持 Chrome 和其他符合条件的应用，通过 [IsProcessCritical](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-isprocesscritical) 排除关键进程，再使用 [EmptyWorkingSet](https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-emptyworkingset) 收缩进程工作集。Chrome 标签休眠由自有扩展使用 [tabs.discard](https://developer.chrome.com/docs/extensions/reference/api/tabs#method-discard)，只在用户主动请求后检查符合条件的标签。浏览器可能拒绝请求。具体保护规则见[使用说明](README.md)。
 
 ## 功能对应关系
 
