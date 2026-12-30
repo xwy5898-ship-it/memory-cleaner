@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "内存助手 · 闲置标签休眠",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
   "minimum_chrome_version": "121",
   "description": "在内存助手中点击加速时，休眠闲置至少 15 分钟的普通网页。保留标签，点回时重新加载。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtVG6wCjUoqf0Pw26ZTG/OpNA5WvGneFlgwHmi2sSV6vNrPK1t0IhUUHl0QczjUcgRqzD4kWF1vY1KqqJjVfle3bKcuTaVOB49+TlLi78w4TJ0nHSXABfOi+opnyT5q+WiXaLyzsPjwRSevupQqXWubXoe9HsZ8DsImoY6eI8Kn9ni3L86vLMuPBV8XjrKmCDqJdjIDAvhmmL+xU1H3H2G9XyWlov1I38weYagocEOCG14Cyte2xCQmSwaX5bX0Lv05xQqwUxykB7OYk9wWKQv0A/lL/OUtFpqEysr/wkOIcRS60hJYueef9aCrCtn2RaxeCusEC0vCDeOAaWbmmkYQIDAQAB",
@@ -14,5 +15,9 @@
     "run_at": "document_start"
   }],
   "background": { "service_worker": "worker.js" },
-  "action": { "default_title": "内存助手 · 网站保护和连接", "default_popup": "popup.html" }
+  "action": {
+    "default_icon": { "16": "icon16.png", "24": "icon24.png", "32": "icon32.png", "48": "icon48.png" },
+    "default_title": "内存助手 · 网站保护和连接",
+    "default_popup": "popup.html"
+  }
 }

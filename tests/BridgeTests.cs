@@ -54,7 +54,8 @@ namespace QingYu
             extract.Invoke(null, new object[] { root });
             string host = Path.Combine(root, "QingYuHost.exe");
             Check(File.ReadAllBytes(host).SequenceEqual(File.ReadAllBytes(@"codex_workspace\QingYuHost.exe")), "宿主打包错误");
-            foreach (var name in new[] { "manifest.json", "guard.js", "worker.js", "popup.js", "popup.html" })
+            foreach (var name in new[] { "manifest.json", "guard.js", "worker.js", "popup.js", "popup.html",
+                                         "icon16.png", "icon24.png", "icon32.png", "icon48.png", "icon128.png" })
                 Check(File.ReadAllBytes(Path.Combine("chrome-extension", name))
                     .SequenceEqual(File.ReadAllBytes(Path.Combine(root, "Extension", name))), "扩展打包错误 " + name);
             Check(File.ReadAllText(Path.Combine(root, "host.json")).Contains(ChromeProtocol.Origin), "没有限制扩展来源");

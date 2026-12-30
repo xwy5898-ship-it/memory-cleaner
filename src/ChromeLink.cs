@@ -55,22 +55,31 @@ namespace QingYu
             }
         }
 
+        private static void ExtractFile(string directory, string name)
+        {
+            string file = Path.Combine(directory, name);
+            using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+            using (var bytes = new MemoryStream())
+            {
+                resource.CopyTo(bytes);
+                byte[] data = bytes.ToArray();
+                if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(data))
+                    File.WriteAllBytes(file, data);
+            }
+        }
+
+        internal static void ExtractExtension(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            foreach (string name in new[] { "icon16.png", "icon24.png", "icon32.png", "icon48.png", "icon128.png",
+                "worker.js", "guard.js", "popup.html", "popup.js", "manifest.json" })
+                ExtractFile(dir, name);
+        }
+
         internal static void Extract(string root)
         {
-            string dir = Path.Combine(root, "Extension");
-            Directory.CreateDirectory(dir);
-            foreach (string name in new[] { "QingYuHost.exe", "manifest.json", "worker.js", "guard.js", "popup.html", "popup.js" })
-            {
-                string file = Path.Combine(name == "QingYuHost.exe" ? root : dir, name);
-                using (var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-                using (var bytes = new MemoryStream())
-                {
-                    resource.CopyTo(bytes);
-                    byte[] data = bytes.ToArray();
-                    if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(data))
-                        File.WriteAllBytes(file, data);
-                }
-            }
+            ExtractExtension(Path.Combine(root, "Extension"));
+            ExtractFile(root, "QingYuHost.exe");
             string json = "{\"name\":\"" + ChromeProtocol.Host + "\",\"description\":\"QingYu Memory\"," +
                 "\"path\":\"QingYuHost.exe\",\"type\":\"stdio\",\"allowed_origins\":[\"" + ChromeProtocol.Origin + "\"]}";
             File.WriteAllText(Path.Combine(root, "host.json"), json, new UTF8Encoding(false));

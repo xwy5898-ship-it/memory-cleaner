@@ -96,16 +96,27 @@ namespace QingYu
         private bool scanning, busy, syncing;
         private volatile bool stopped;
         private DateTime lastScan;
-        private IntPtr handle;
+        private IntPtr handle, actionHandle;
 
         [STAThread]
         private static void Main()
         {
             // 静态仪表盘不需要 GPU 合成，避免为窗口分配额外的显卡驱动缓冲区。
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-            var application = new Application();
-            var app = new App();
-            application.Run(app.window);
+            bool first;
+            using (var show = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset,
+                @"Local\QingYu.Show." + ChromeProtocol.Pipe, out first))
+            {
+                if (!first) { show.Set(); return; }
+                var application = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+                var app = new App();
+                app.InitDesktop();
+                var listener = System.Threading.ThreadPool.RegisterWaitForSingleObject(show, delegate {
+                    app.window.Dispatcher.BeginInvoke(new Action(app.Restore));
+                }, null, -1, false);
+                try { application.Run(app.window); }
+                finally { listener.Unregister(null); }
+            }
         }
 
         private T Find<T>(string name) where T : class { return (T)window.FindName(name); }
@@ -166,7 +177,7 @@ namespace QingYu
                 Tick();
                 timer.Start();
             };
-            timer.Tick += delegate { if (window.WindowState != WindowState.Minimized) Tick(); };
+            timer.Tick += delegate { Tick(); };
             Find<Grid>("Trend").SizeChanged += delegate { DrawTrend(); };
             filter.Checked += OnFilter;
             filter.Unchecked += OnFilter;
@@ -174,10 +185,13 @@ namespace QingYu
             all.Checked += OnAll;
             all.Unchecked += OnAll;
             list.AddHandler(Button.ClickEvent, new RoutedEventHandler(OnRowClick));
-            boost.Click += delegate {
-                Run(rows.Where(r => r.Selected && r.CanTrim).Select(r => r.Group).ToList(), tabsEnabled);
-            };
+            boost.Click += delegate { Run(SelectedGroups(), tabsEnabled); };
             InitPanels();
+        }
+
+        private List<AppGroup> SelectedGroups()
+        {
+            return rows.Where(r => r.Selected && r.CanTrim).Select(r => r.Group).ToList();
         }
 
         internal static string Format(long bytes)
@@ -191,6 +205,8 @@ namespace QingYu
             try
             {
                 var status = Memory.Read();
+                UpdateDesktop(status);
+                if (!window.IsVisible || window.WindowState == WindowState.Minimized) return;
                 double pct = status.Percent;
                 Text("Percent").Text = pct.ToString("0");
                 Text("Capacity").Text = "共 " + (status.Total / 1073741824.0).ToString("0.0") + " GB";
@@ -383,13 +399,14 @@ namespace QingYu
 
         private bool StillActive()
         {
-            if (GetForegroundWindow() != handle) stopped = true;
+            if (GetForegroundWindow() != actionHandle) stopped = true;
             return !stopped;
         }
 
-        private async void Run(List<AppGroup> groups, bool includeTabs)
+        private async void Run(List<AppGroup> groups, bool includeTabs, bool fromBall = false)
         {
-            if (busy || (groups.Count == 0 && !includeTabs)) return;
+            if (busy || (!fromBall && groups.Count == 0 && !includeTabs)) return;
+            actionHandle = fromBall ? new WindowInteropHelper(ball).Handle : handle;
             busy = true;
             stopped = false;
             Find<StackPanel>("NavBar").IsEnabled = Find<Button>("ChromeOption").IsEnabled = false;
@@ -399,6 +416,20 @@ namespace QingYu
             Notice(includeTabs ? "正在检查闲置标签" : "正在整理后台应用", "请保留当前窗口，切换窗口会停止后续整理。", false);
             try
             {
+                if (fromBall)
+                {
+                    ShowBallResult("正在整理…");
+                    // 主窗口收起时不轮询进程。单击时再扫描，沿用列表中的选择。
+                    snapshot = await Task.Run(() => Memory.Scan());
+                    if (!StillActive()) { Notice("窗口已切换，已停止整理", "", false); return; }
+                    ShowRows();
+                    groups = SelectedGroups();
+                    if (groups.Count == 0 && !includeTabs)
+                    {
+                        Notice("请先在主窗口勾选应用", "", false);
+                        return;
+                    }
+                }
                 long before = Memory.Read().Available;
                 int worked = 0, skipped = 0;
                 long? totalReduction = 0;
@@ -445,11 +476,12 @@ namespace QingYu
             finally
             {
                 busy = false;
+                if (fromBall) ShowBallResult(Text("Notice").Text);
                 Find<StackPanel>("NavBar").IsEnabled = Find<Button>("ChromeOption").IsEnabled = true;
                 Text("BoostText").Text = "一键加速";
                 list.IsEnabled = filter.IsEnabled = remember.IsEnabled = refresh.IsEnabled = true;
                 UpdateLink();
-                Refresh();
+                if (window.IsVisible && window.WindowState != WindowState.Minimized) Refresh();
             }
         }
     }

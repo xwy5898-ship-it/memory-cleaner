@@ -108,7 +108,14 @@ namespace QingYu
             Text("ExtensionDir").Text = ChromeLink.Extension;
             Text("ExtensionDir").ToolTip = ChromeLink.Extension;
             Find<Button>("ChromeOption").Click += delegate { Find<RadioButton>("ChromeTab").IsChecked = true; };
-            Find<Button>("Prepare").Click += delegate { Configure(ChromeLink.Prepare); };
+            Find<Button>("Prepare").Click += delegate {
+                Configure(() => {
+                    if (!linked) { ChromeLink.Prepare(); return; }
+                    ChromeLink.ExtractExtension(ChromeLink.Extension);
+                    MessageBox.Show(window, "请在 chrome://extensions 中重新加载内存助手扩展。无需重启浏览器。",
+                        "扩展文件已更新", MessageBoxButton.OK, MessageBoxImage.Information);
+                });
+            };
             Find<Button>("OpenExtension").Click += delegate {
                 Configure(() => Process.Start(new ProcessStartInfo(ChromeLink.Extension) { UseShellExecute = true }));
             };
@@ -171,8 +178,7 @@ namespace QingYu
             Find<Button>("CopyExtension").IsEnabled = registered;
             Find<Button>("OpenExtension").IsEnabled = Directory.Exists(ChromeLink.Extension);
             Find<Button>("Disconnect").IsEnabled = registered;
-            Find<Button>("Prepare").Content = registered ? "重新准备" : "准备连接";
-            Find<Button>("Prepare").IsEnabled = !linked;
+            Find<Button>("Prepare").Content = linked ? "更新扩展文件" : registered ? "重新准备" : "准备连接";
             Text("LinkStatus").Text = linked ? (tabsEnabled ? "已连接，点击一键加速即可联动。" : "已连接，联动尚未开启。") :
                 registered ? "等待扩展连接。请加载扩展或点击扩展图标重连。" : "未连接。请先按右侧步骤加载扩展。";
             Find<Button>("ChromeOption").Content = linked ? (tabsEnabled ? "Chrome 休眠已开" : "Chrome 休眠已关") :

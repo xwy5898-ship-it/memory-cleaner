@@ -18,6 +18,15 @@ async function exercise(origin, waiting) {
   const check = (test, msg) => { if (!test) throw new Error(msg); };
   try {
     check(chrome.runtime.id === 'fmcpnobijobeebbdmhhcjcfpjabbcofb', '扩展 ID 不匹配');
+    const manifest = chrome.runtime.getManifest();
+    for (const icons of [manifest.icons, manifest.action.default_icon]) {
+      for (const [size, file] of Object.entries(icons)) {
+        const image = await createImageBitmap(await (await fetch(chrome.runtime.getURL(file))).blob());
+        check(image.width === Number(size) && image.height === Number(size), '图标尺寸不符 ' + file);
+        image.close();
+      }
+    }
+    await post('log', '扩展管理页和工具栏图标尺寸均通过');
     const ids = {};
     const {id:windowId} = await chrome.windows.getCurrent();
     const open = async name => {
@@ -108,7 +117,7 @@ async function main() {
   try {
     const ext=path.join(root,'extension');
     fs.mkdirSync(ext);
-    for (const file of ['manifest.json','guard.js','popup.html','popup.js'])
+    for (const file of ['manifest.json','guard.js','popup.html','popup.js','icon16.png','icon24.png','icon32.png','icon48.png','icon128.png'])
       fs.writeFileSync(path.join(ext,file),fs.readFileSync(path.join(extension,file)));
     // 只在测试副本移除系统连接入口，快速测试缩短时间，长测保留真实 15 分钟阈值。
     const src=fs.readFileSync(path.join(extension,'worker.js'),'utf8');

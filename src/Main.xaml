@@ -184,7 +184,7 @@
             <StackPanel Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button Name="Minimize" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="最小化"/>
                 <Button Name="Maximize" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="最大化"/>
-                <Button Name="Exit" Style="{StaticResource Caption}" Content="&#xE8BB;" ToolTip="关闭"/>
+                <Button Name="Exit" Style="{StaticResource Caption}" Content="&#xE8BB;" ToolTip="收起到系统托盘，右键托盘图标可退出"/>
             </StackPanel>
         </StackPanel>
 
